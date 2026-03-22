@@ -1,0 +1,13 @@
+packages:
+  "framer-motion": "For sleek progress bars and entry animations in live view"
+  "recharts": "For the bug severity charts in the final report"
+  "date-fns": "For formatting timestamps professionally"
+  "@hookform/resolvers": "For Zod form validation"
+  "react-hook-form": "For robust form state"
+  "zod": "For client-side form schemas"
+
+images: []
+
+notes:
+  - Polling will use TanStack Query v5 refetchInterval function
+  - Assuming UI strictly uses dark mode for the professional engineering aesthetic

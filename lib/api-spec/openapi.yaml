@@ -1,22 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: QA Web Tester API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: sessions
+    description: Test session management
+  - name: reports
+    description: Bug report operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +26,152 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /sessions:
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new test session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List all test sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get a test session by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a test session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /sessions/{id}/run:
+    post:
+      operationId: runSession
+      tags: [sessions]
+      summary: Start running tests for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sessions/{id}/status:
+    get:
+      operationId: getSessionStatus
+      tags: [sessions]
+      summary: Get live status/progress of a running session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionStatus"
+
+  /sessions/{id}/report:
+    get:
+      operationId: getReport
+      tags: [reports]
+      summary: Get the bug report for a completed session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bug report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BugReport"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +182,193 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    CreateSessionRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          description: The website URL to test
+        name:
+          type: string
+          description: Optional label for this test session
+      required:
+        - url
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+        name:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        totalTests:
+          type: integer
+          nullable: true
+        passedTests:
+          type: integer
+          nullable: true
+        failedTests:
+          type: integer
+          nullable: true
+      required:
+        - id
+        - url
+        - status
+        - createdAt
+
+    SessionStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        currentStep:
+          type: string
+          nullable: true
+        progress:
+          type: integer
+          description: 0-100
+        totalTests:
+          type: integer
+          nullable: true
+        passedTests:
+          type: integer
+          nullable: true
+        failedTests:
+          type: integer
+          nullable: true
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/BugFinding"
+      required:
+        - id
+        - status
+        - progress
+
+    BugReport:
+      type: object
+      properties:
+        sessionId:
+          type: integer
+        url:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        summary:
+          $ref: "#/components/schemas/ReportSummary"
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/BugFinding"
+      required:
+        - sessionId
+        - url
+        - generatedAt
+        - summary
+        - findings
+
+    ReportSummary:
+      type: object
+      properties:
+        totalTests:
+          type: integer
+        passed:
+          type: integer
+        failed:
+          type: integer
+        warnings:
+          type: integer
+        critical:
+          type: integer
+        high:
+          type: integer
+        medium:
+          type: integer
+        low:
+          type: integer
+      required:
+        - totalTests
+        - passed
+        - failed
+        - warnings
+        - critical
+        - high
+        - medium
+        - low
+
+    BugFinding:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - broken_link
+            - broken_button
+            - form_error
+            - navigation_error
+            - console_error
+            - missing_element
+            - slow_response
+            - http_error
+            - redirect_loop
+            - passed
+        severity:
+          type: string
+          enum: [critical, high, medium, low, info]
+        title:
+          type: string
+        description:
+          type: string
+        element:
+          type: string
+          nullable: true
+          description: CSS selector or element description
+        location:
+          type: string
+          nullable: true
+          description: Page URL where the issue was found
+        expected:
+          type: string
+          nullable: true
+        actual:
+          type: string
+          nullable: true
+        steps:
+          type: array
+          items:
+            type: string
+          nullable: true
+          description: Steps to reproduce
+      required:
+        - id
+        - type
+        - severity
+        - title
+        - description
