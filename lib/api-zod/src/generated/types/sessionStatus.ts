@@ -12,10 +12,14 @@ export interface SessionStatus {
   id: number;
   status: SessionStatusStatus;
   currentStep?: string | null;
+  /** The URL currently being tested */
+  currentUrl?: string | null;
   /** 0-100 */
   progress: number;
   totalTests?: number | null;
   passedTests?: number | null;
   failedTests?: number | null;
+  /** List of all URLs tested (main + deep crawl) */
+  crawledUrls?: string[] | null;
   findings?: BugFinding[];
 }

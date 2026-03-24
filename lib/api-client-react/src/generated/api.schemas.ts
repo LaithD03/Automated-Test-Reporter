@@ -93,17 +93,23 @@ export interface BugFinding {
   actual?: string | null;
   /** Steps to reproduce */
   steps?: string[] | null;
+  /** Which site this finding belongs to */
+  sourceUrl?: string | null;
 }
 
 export interface SessionStatus {
   id: number;
   status: SessionStatusStatus;
   currentStep?: string | null;
+  /** The URL currently being tested */
+  currentUrl?: string | null;
   /** 0-100 */
   progress: number;
   totalTests?: number | null;
   passedTests?: number | null;
   failedTests?: number | null;
+  /** List of all URLs tested (main + deep crawl) */
+  crawledUrls?: string[] | null;
   findings?: BugFinding[];
 }
 
@@ -118,10 +124,20 @@ export interface ReportSummary {
   low: number;
 }
 
+export interface CrawledSite {
+  url: string;
+  totalTests: number;
+  passed: number;
+  failed: number;
+  isMain: boolean;
+}
+
 export interface BugReport {
   sessionId: number;
   url: string;
   generatedAt: string;
   summary: ReportSummary;
+  /** All sites tested (main + up to 3 deep crawled) */
+  crawledSites?: CrawledSite[];
   findings: BugFinding[];
 }

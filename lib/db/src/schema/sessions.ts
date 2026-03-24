@@ -25,10 +25,12 @@ export const sessionsTable = pgTable("sessions", {
   name: text("name"),
   status: sessionStatusEnum("status").notNull().default("pending"),
   currentStep: text("current_step"),
+  currentUrl: text("current_url"),
   progress: integer("progress").notNull().default(0),
   totalTests: integer("total_tests"),
   passedTests: integer("passed_tests"),
   failedTests: integer("failed_tests"),
+  crawledUrls: text("crawled_urls"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   completedAt: timestamp("completed_at"),
 });
@@ -46,6 +48,7 @@ export const findingsTable = pgTable("findings", {
   expected: text("expected"),
   actual: text("actual"),
   steps: text("steps"),
+  sourceUrl: text("source_url"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

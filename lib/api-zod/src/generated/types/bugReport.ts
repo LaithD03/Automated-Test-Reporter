@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { BugFinding } from "./bugFinding";
+import type { CrawledSite } from "./crawledSite";
 import type { ReportSummary } from "./reportSummary";
 
 export interface BugReport {
@@ -13,5 +14,7 @@ export interface BugReport {
   url: string;
   generatedAt: Date;
   summary: ReportSummary;
+  /** All sites tested (main + up to 3 deep crawled) */
+  crawledSites?: CrawledSite[];
   findings: BugFinding[];
 }

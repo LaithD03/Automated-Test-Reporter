@@ -22,4 +22,6 @@ export interface BugFinding {
   actual?: string | null;
   /** Steps to reproduce */
   steps?: string[] | null;
+  /** Which site this finding belongs to */
+  sourceUrl?: string | null;
 }

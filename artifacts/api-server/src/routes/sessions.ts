@@ -105,14 +105,18 @@ router.get("/sessions/:id/status", async (req, res) => {
 
   const findings = await db.select().from(findingsTable).where(eq(findingsTable.sessionId, id));
 
+  const crawledUrls = session.crawledUrls ? JSON.parse(session.crawledUrls) : null;
+
   res.json({
     id: session.id,
     status: session.status,
     currentStep: session.currentStep ?? null,
+    currentUrl: session.currentUrl ?? null,
     progress: session.progress,
     totalTests: session.totalTests ?? null,
     passedTests: session.passedTests ?? null,
     failedTests: session.failedTests ?? null,
+    crawledUrls,
     findings: findings.map(formatFinding),
   });
 });
@@ -138,6 +142,21 @@ router.get("/sessions/:id/report", async (req, res) => {
 
   const bySeverity = (sev: string) => failed.filter(f => f.severity === sev).length;
 
+  // Build crawled sites breakdown
+  const crawledUrlsList: string[] = session.crawledUrls ? JSON.parse(session.crawledUrls) : [session.url];
+  const crawledSites = crawledUrlsList.map((siteUrl: string) => {
+    const siteFindings = formatted.filter(f => f.sourceUrl === siteUrl || (!f.sourceUrl && siteUrl === session.url));
+    const sitePassed = siteFindings.filter(f => f.type === "passed").length;
+    const siteFailed = siteFindings.filter(f => f.type !== "passed").length;
+    return {
+      url: siteUrl,
+      totalTests: siteFindings.length,
+      passed: sitePassed,
+      failed: siteFailed,
+      isMain: siteUrl === session.url,
+    };
+  });
+
   res.json({
     sessionId: session.id,
     url: session.url,
@@ -152,6 +171,7 @@ router.get("/sessions/:id/report", async (req, res) => {
       medium: bySeverity("medium"),
       low: bySeverity("low"),
     },
+    crawledSites,
     findings: formatted,
   });
 });
@@ -182,6 +202,7 @@ function formatFinding(finding: typeof findingsTable.$inferSelect) {
     expected: finding.expected ?? null,
     actual: finding.actual ?? null,
     steps: finding.steps ? JSON.parse(finding.steps) : null,
+    sourceUrl: finding.sourceUrl ?? null,
   };
 }
 

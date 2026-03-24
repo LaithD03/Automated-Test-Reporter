@@ -97,10 +97,15 @@ export const GetSessionStatusResponse = zod.object({
   id: zod.number(),
   status: zod.enum(["pending", "running", "completed", "failed"]),
   currentStep: zod.string().nullish(),
+  currentUrl: zod.string().nullish().describe("The URL currently being tested"),
   progress: zod.number().describe("0-100"),
   totalTests: zod.number().nullish(),
   passedTests: zod.number().nullish(),
   failedTests: zod.number().nullish(),
+  crawledUrls: zod
+    .array(zod.string())
+    .nullish()
+    .describe("List of all URLs tested (main + deep crawl)"),
   findings: zod
     .array(
       zod.object({
@@ -131,6 +136,10 @@ export const GetSessionStatusResponse = zod.object({
         expected: zod.string().nullish(),
         actual: zod.string().nullish(),
         steps: zod.array(zod.string()).nullish().describe("Steps to reproduce"),
+        sourceUrl: zod
+          .string()
+          .nullish()
+          .describe("Which site this finding belongs to"),
       }),
     )
     .optional(),
@@ -157,6 +166,18 @@ export const GetReportResponse = zod.object({
     medium: zod.number(),
     low: zod.number(),
   }),
+  crawledSites: zod
+    .array(
+      zod.object({
+        url: zod.string(),
+        totalTests: zod.number(),
+        passed: zod.number(),
+        failed: zod.number(),
+        isMain: zod.boolean(),
+      }),
+    )
+    .optional()
+    .describe("All sites tested (main + up to 3 deep crawled)"),
   findings: zod.array(
     zod.object({
       id: zod.string(),
@@ -186,6 +207,10 @@ export const GetReportResponse = zod.object({
       expected: zod.string().nullish(),
       actual: zod.string().nullish(),
       steps: zod.array(zod.string()).nullish().describe("Steps to reproduce"),
+      sourceUrl: zod
+        .string()
+        .nullish()
+        .describe("Which site this finding belongs to"),
     }),
   ),
 });

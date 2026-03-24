@@ -10,6 +10,7 @@ export * from "./bugFinding";
 export * from "./bugFindingSeverity";
 export * from "./bugFindingType";
 export * from "./bugReport";
+export * from "./crawledSite";
 export * from "./createSessionRequest";
 export * from "./errorResponse";
 export * from "./healthStatus";

@@ -248,6 +248,10 @@ components:
         currentStep:
           type: string
           nullable: true
+        currentUrl:
+          type: string
+          nullable: true
+          description: The URL currently being tested
         progress:
           type: integer
           description: 0-100
@@ -260,6 +264,12 @@ components:
         failedTests:
           type: integer
           nullable: true
+        crawledUrls:
+          type: array
+          items:
+            type: string
+          nullable: true
+          description: List of all URLs tested (main + deep crawl)
         findings:
           type: array
           items:
@@ -281,6 +291,11 @@ components:
           format: date-time
         summary:
           $ref: "#/components/schemas/ReportSummary"
+        crawledSites:
+          type: array
+          items:
+            $ref: "#/components/schemas/CrawledSite"
+          description: All sites tested (main + up to 3 deep crawled)
         findings:
           type: array
           items:
@@ -291,6 +306,26 @@ components:
         - generatedAt
         - summary
         - findings
+
+    CrawledSite:
+      type: object
+      properties:
+        url:
+          type: string
+        totalTests:
+          type: integer
+        passed:
+          type: integer
+        failed:
+          type: integer
+        isMain:
+          type: boolean
+      required:
+        - url
+        - totalTests
+        - passed
+        - failed
+        - isMain
 
     ReportSummary:
       type: object
@@ -366,6 +401,10 @@ components:
             type: string
           nullable: true
           description: Steps to reproduce
+        sourceUrl:
+          type: string
+          nullable: true
+          description: Which site this finding belongs to
       required:
         - id
         - type
