@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import Dashboard from "./pages/Dashboard";
 import SessionLive from "./pages/SessionLive";
 import Report from "./pages/Report";
+import History from "./pages/History";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient({
@@ -20,7 +21,7 @@ function Router() {
     <Layout>
       <Switch>
         <Route path="/" component={Dashboard} />
-        <Route path="/sessions" component={Dashboard} />
+        <Route path="/history" component={History} />
         <Route path="/sessions/:id" component={SessionLive} />
         <Route path="/sessions/:id/report" component={Report} />
         <Route component={NotFound} />

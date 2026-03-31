@@ -30,8 +30,8 @@ export function Layout({ children }: { children: ReactNode }) {
               New Test
             </Link>
             <Link 
-              href="/sessions" 
-              className={`hover:text-foreground transition-colors flex items-center gap-2 ${location.startsWith('/sessions') && location !== '/' ? 'text-primary' : ''}`}
+              href="/history" 
+              className={`hover:text-foreground transition-colors flex items-center gap-2 ${location === '/history' ? 'text-primary' : ''}`}
             >
               <History className="w-4 h-4" />
               History
