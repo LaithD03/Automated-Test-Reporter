@@ -4,6 +4,7 @@ import * as https from "node:https";
 import { db, findingsTable, sessionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
+import { isApiEndpoint, runApiTests } from "./apiTester";
 
 interface FindingData {
   findingKey: string;
@@ -474,6 +475,18 @@ async function testPage(
 
 // ─── Main test runner ─────────────────────────────────────────────────────────
 export async function runTests(sessionId: number, url: string): Promise<void> {
+  // ── Auto-detect API vs Website ─────────────────────────────────────────────
+  try {
+    await updateSession(sessionId, { status: "running", progress: 1, currentUrl: url, currentStep: "Detecting endpoint type..." });
+    const probe = await nodeRequest(url, "HEAD", 10000, false).catch(() => null);
+    const ct = (probe?.headers?.["content-type"] as string) ?? "";
+    if (isApiEndpoint(url, ct)) {
+      logger.info({ url }, "Detected API endpoint, routing to API tester");
+      return await runApiTests(sessionId, url);
+    }
+  } catch { }
+  logger.info({ url }, "Detected website, routing to website tester");
+
   let totalPassed = 0;
   let totalFailed = 0;
   const allCrawledUrls: string[] = [url];

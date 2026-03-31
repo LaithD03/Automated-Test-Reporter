@@ -1,9 +1,9 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useParams, useLocation } from "wouter";
 import {
   Download, Bug, CheckCircle, ChevronDown,
-  ExternalLink, Globe, Layers, Shield, Zap, Link2, FileText,
-  Layout, Filter, Info, ArrowLeft,
+  ExternalLink, Globe, Shield, Zap, Link2, FileText,
+  Layout, Filter, Info, ArrowLeft, Copy, Check,
 } from "lucide-react";
 import { useGetReport } from "@workspace/api-client-react";
 import type { BugFinding, BugFindingSeverity } from "@workspace/api-client-react";
@@ -141,6 +141,18 @@ function SiteCard({
   );
 }
 
+function useCopy(text: string) {
+  const [copied, setCopied] = useState(false);
+  const copy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch { }
+  }, [text]);
+  return { copied, copy };
+}
+
 function FindingCard({
   finding, expanded, onToggle,
 }: {
@@ -149,6 +161,19 @@ function FindingCard({
   const cat = getCategory(finding);
   const CatIcon = CATEGORY_ICONS[cat];
   const catColor = CATEGORY_COLORS[cat];
+
+  const findingText = [
+    `[${finding.severity.toUpperCase()}] ${finding.title}`,
+    `Category: ${cat}`,
+    finding.description,
+    finding.location ? `Location: ${finding.location}` : "",
+    finding.expected ? `Expected: ${finding.expected}` : "",
+    finding.actual ? `Actual: ${finding.actual}` : "",
+    finding.element ? `Element: ${finding.element}` : "",
+    finding.steps?.length ? `Steps:\n${finding.steps.map((s, i) => `  ${i + 1}. ${s}`).join("\n")}` : "",
+  ].filter(Boolean).join("\n");
+
+  const { copied, copy } = useCopy(findingText);
 
   return (
     <div
@@ -190,7 +215,15 @@ function FindingCard({
           </span>
         </div>
 
-        <ChevronDown className={`w-4 h-4 text-muted-foreground/50 shrink-0 transition-transform ml-1 ${expanded ? "rotate-180" : ""}`} />
+        <button
+          onClick={(e) => { e.stopPropagation(); copy(); }}
+          title="Copy finding to clipboard"
+          className="p-1.5 rounded-md text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted/60 transition-colors shrink-0"
+        >
+          {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+        </button>
+
+        <ChevronDown className={`w-4 h-4 text-muted-foreground/50 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} />
       </div>
 
       {expanded && (
@@ -252,6 +285,57 @@ function FindingCard({
       )}
     </div>
   );
+}
+
+// ─── Export utilities ─────────────────────────────────────────────────────────
+function exportJson(findings: BugFinding[], url: string) {
+  const data = {
+    url,
+    exportedAt: new Date().toISOString(),
+    totalFindings: findings.length,
+    issues: findings.filter(f => f.type !== "passed").length,
+    passed: findings.filter(f => f.type === "passed").length,
+    findings: findings.map(f => ({
+      severity: f.severity,
+      category: getCategory(f),
+      title: f.title,
+      type: f.type,
+      description: f.description,
+      location: f.location ?? "",
+      expected: f.expected ?? "",
+      actual: f.actual ?? "",
+      element: f.element ?? "",
+      steps: f.steps ?? [],
+    })),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `qa-report-${new URL(url).hostname}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+}
+
+function exportCsv(findings: BugFinding[], url: string) {
+  const headers = ["Severity", "Category", "Type", "Title", "Description", "Expected", "Actual", "Element", "Location", "Steps"];
+  const esc = (v: string) => `"${(v ?? "").replace(/"/g, '""')}"`;
+  const rows = findings.map(f => [
+    esc(f.severity),
+    esc(getCategory(f)),
+    esc(f.type),
+    esc(f.title),
+    esc(f.description),
+    esc(f.expected ?? ""),
+    esc(f.actual ?? ""),
+    esc(f.element ?? ""),
+    esc(f.location ?? ""),
+    esc((f.steps ?? []).join(" → ")),
+  ].join(","));
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `qa-report-${new URL(url).hostname}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
 }
 
 // ─── Main Report page ─────────────────────────────────────────────────────────
@@ -379,12 +463,29 @@ export default function Report() {
           </div>
         </div>
 
-        <button
-          onClick={() => window.print()}
-          className="flex items-center gap-2 bg-card border border-border/50 hover:border-primary/50 px-4 py-2.5 rounded-xl text-sm font-medium transition-all shrink-0"
-        >
-          <Download className="w-4 h-4" /> Export PDF
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => exportCsv(allFindings, report.url)}
+            className="flex items-center gap-2 bg-card border border-border/50 hover:border-primary/40 px-3.5 py-2 rounded-xl text-sm font-medium transition-all"
+            title="Download findings as CSV (opens in Excel/Sheets)"
+          >
+            <Download className="w-4 h-4" /> CSV
+          </button>
+          <button
+            onClick={() => exportJson(allFindings, report.url)}
+            className="flex items-center gap-2 bg-card border border-border/50 hover:border-primary/40 px-3.5 py-2 rounded-xl text-sm font-medium transition-all"
+            title="Download full report as JSON"
+          >
+            <Download className="w-4 h-4" /> JSON
+          </button>
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-2 bg-card border border-border/50 hover:border-primary/40 px-3.5 py-2 rounded-xl text-sm font-medium transition-all"
+            title="Print / Save as PDF"
+          >
+            PDF
+          </button>
+        </div>
       </div>
 
       {/* ── Summary stats ── */}

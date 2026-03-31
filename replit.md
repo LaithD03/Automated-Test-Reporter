@@ -2,7 +2,7 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. QA Web Tester — an automated website quality assurance tool that crawls websites, tests buttons/forms/links, and generates professional bug reports.
+pnpm workspace monorepo using TypeScript. **QA Web Tester** — an automated quality assurance tool for Laith (QA engineer) that tests websites and API endpoints, then generates detailed professional bug reports.
 
 ## Stack
 
@@ -16,40 +16,50 @@ pnpm workspace monorepo using TypeScript. QA Web Tester — an automated website
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (ESM bundle)
 - **Frontend**: React 19 + Vite + Tailwind CSS v4
-- **Browser automation**: Puppeteer (headless Chrome)
+- **HTTP**: Node's native `https.request` / `http.request` (no Puppeteer; Puppeteer was removed)
+- **HTML parsing**: Cheerio
 - **Routing**: Wouter
 
 ## Application Features
 
-The QA Web Tester allows quality engineers to:
-1. Enter any website URL
-2. Run automated tests (links, buttons, forms, page structure, console errors)
-3. Watch real-time progress as the browser crawls the site
-4. View a detailed bug report with severity ratings, expected vs actual, and steps to reproduce
+1. **Auto-detection**: HEAD probe checks Content-Type to decide Website vs API mode; URL patterns (`/api/`, `.json`, etc.) also trigger API mode
+2. **Website testing** (40+ checks across 3 phases):
+   - Phase 1: Full suite on main page (structure, accessibility, security, performance, links, forms)
+   - Phase 2: Up to 4 internal pages deep-crawled
+   - Phase 3: Up to 2 external sites checked
+   - Checks include: duplicate IDs, heading hierarchy, ARIA, OG tags, generic link text, mixed content, noindex, password autocomplete, CSP, X-Frame-Options, HSTS, etc.
+3. **API endpoint testing** (12 checks): status codes, response time, HTTPS, Content-Type, JSON validity, CORS (with Origin header probe), OPTIONS preflight, HSTS, rate limiting, caching, server info disclosure
+4. **Live session view**: sandboxed proxy iframe renders actual site while crawler moves between pages; real browser chrome mock with URL bar
+5. **Report UI**: Score 0–100, severity distribution bar, 6 category score cards (click-to-filter), per-site breakdown, expandable findings with expected/actual/steps, copy-to-clipboard per finding
+6. **Exports**: CSV, JSON, PDF download buttons
+7. **URL history**: localStorage (`"qa-url-history"`, max 8 entries) with API/Web badges, auto-deduplication, dropdown suggestions
 
 ## Structure
 
 ```text
 artifacts-monorepo/
 ├── artifacts/
-│   ├── api-server/         # Express API server with Puppeteer test engine
-│   └── qa-tester/          # React frontend (QA dashboard + live view + bug report)
+│   ├── api-server/         # Express API + test engines
+│   │   └── src/lib/
+│   │       ├── tester.ts   # Website crawler (cheerio + https.request)
+│   │       └── apiTester.ts # API endpoint tester
+│   └── qa-tester/          # React frontend
+│       └── src/pages/
+│           ├── Dashboard.tsx   # URL input + session history
+│           ├── SessionLive.tsx # Real-time progress + proxy iframe
+│           └── Report.tsx      # Bug report with exports
 ├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
+│   ├── api-zod/            # Generated Zod schemas
 │   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts
-├── pnpm-workspace.yaml
-├── tsconfig.base.json
-├── tsconfig.json
-└── package.json
+└── ...
 ```
 
 ## Database Schema
 
-- `sessions` table — test sessions (url, status, progress, stats)
-- `findings` table — individual test findings per session (type, severity, title, expected, actual, steps)
+- `sessions` table — test sessions (url, status, progress, currentStep, stats, mode)
+- `findings` table — individual findings per session (type, severity, title, expected, actual, steps, location, findingKey)
 - Enums: `session_status`, `finding_type`, `finding_severity`
 
 ## API Routes
@@ -59,24 +69,20 @@ artifacts-monorepo/
 - `GET /api/sessions` — list all sessions
 - `GET /api/sessions/:id` — get session by ID
 - `DELETE /api/sessions/:id` — delete session
-- `POST /api/sessions/:id/run` — start test run (async, puppeteer)
-- `GET /api/sessions/:id/status` — live status + findings
-- `GET /api/sessions/:id/report` — full bug report
-
-## Testing Engine (Puppeteer)
-
-Located in `artifacts/api-server/src/lib/tester.ts`. Tests performed:
-1. Page load (HTTP status, load time)
-2. Link checking (up to 10 links via HEAD request)
-3. Button detection and state analysis
-4. Form structure validation (inputs, submit button)
-5. Page structure (title, H1, meta description, alt text on images)
-6. JavaScript console error detection
-7. Navigation element detection
+- `POST /api/sessions/:id/run` — start test run (async)
+- `GET /api/sessions/:id/status` — live status + progress
+- `GET /api/sessions/:id/report` — full bug report with findings
+- `GET /api/proxy?url=...` — proxy HTML for live iframe preview
 
 ## Key Technical Notes
 
-- `@workspace/api-client-react` uses peer dependencies for React and react-query to avoid duplicate instances
-- Puppeteer is externalized in esbuild config (not bundled)
-- Frontend uses `dedupe` + `optimizeDeps` in Vite config to prevent React duplication
-- framer-motion was removed from pages to prevent "Illegal constructor" errors in iframe environment
+- Node's native `fetch` fails in Replit TLS proxy — MUST use `https.request`/`http.request` with `rejectUnauthorized: false` for all outbound HTTP
+- Puppeteer is FULLY REMOVED — use cheerio + node http/https only
+- `framer-motion` causes "Illegal constructor" in Replit iframe — do not use
+- Deep imports from `@workspace/api-client-react/src/...` cause duplicate React — always import from package root
+- Proxy iframe sandbox: `sandbox="allow-scripts"` only (NOT `allow-same-origin`)
+- API CORS check sends `Origin: https://qa-tester.example.com` header to trigger CORS response headers
+- Category scoring derived at runtime from `findingKey` field (no DB column)
+- Polling interval: 1000ms while running/pending
+- Codegen: `pnpm --filter @workspace/api-spec run codegen`
+- `zod` (not `zod/v4`) in server routes
