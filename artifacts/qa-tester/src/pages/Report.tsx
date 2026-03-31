@@ -3,7 +3,7 @@ import { useParams, useLocation } from "wouter";
 import {
   Download, Bug, CheckCircle, ChevronDown,
   ExternalLink, Globe, Shield, Zap, Link2, FileText,
-  Layout, Filter, Info, ArrowLeft, Copy, Check,
+  Layout, Filter, Info, ArrowLeft, Copy, Check, Layers,
 } from "lucide-react";
 import { useGetReport } from "@workspace/api-client-react";
 import type { BugFinding, BugFindingSeverity } from "@workspace/api-client-react";
