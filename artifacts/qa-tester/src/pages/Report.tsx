@@ -3,11 +3,14 @@ import { useParams, useLocation } from "wouter";
 import {
   Download, Bug, CheckCircle, ChevronDown,
   ExternalLink, Globe, Shield, Zap, Link2, FileText,
-  Layout, Filter, Info, ArrowLeft, Copy, Check, Layers,
+  Layout, Filter, Info, ArrowLeft, Copy, Check, Layers, Lock,
 } from "lucide-react";
 import { useGetReport } from "@workspace/api-client-react";
 import type { BugFinding, BugFindingSeverity } from "@workspace/api-client-react";
 import { SeverityBadge } from "@/components/SeverityBadge";
+import { PaywallModal } from "@/components/PaywallModal";
+
+const FREE_FINDING_LIMIT = 3;
 
 // ─── Category config ─────────────────────────────────────────────────────────
 const CATEGORIES = ["All", "Structure", "Accessibility", "Security", "Performance", "Links", "Forms"] as const;
@@ -347,6 +350,8 @@ export default function Report() {
   const [activeSite, setActiveSite] = useState<string | "all">("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showPassed, setShowPassed] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [showPaywall, setShowPaywall] = useState(false);
 
   const sessionId = parseInt(id || "0", 10);
   const { data: report, isLoading, error } = useGetReport(sessionId);
@@ -609,8 +614,17 @@ export default function Report() {
               Detailed Findings
             </h2>
             <span className="text-xs text-muted-foreground/40">
-              ({visibleFindings.length} shown)
+              ({unlocked ? visibleFindings.length : Math.min(visibleFindings.length, FREE_FINDING_LIMIT)} shown)
             </span>
+            {!unlocked && visibleFindings.length > FREE_FINDING_LIMIT && (
+              <button
+                onClick={() => setShowPaywall(true)}
+                className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg border border-primary/30 bg-primary/5 text-primary font-medium hover:bg-primary/10 transition-colors"
+              >
+                <Lock className="w-3 h-3" />
+                {visibleFindings.length - FREE_FINDING_LIMIT} more locked
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -651,8 +665,9 @@ export default function Report() {
             </p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {visibleFindings.map((finding) => (
+          <div className="relative space-y-2">
+            {/* Free findings (always visible) */}
+            {visibleFindings.slice(0, unlocked ? visibleFindings.length : FREE_FINDING_LIMIT).map((finding) => (
               <FindingCard
                 key={finding.id}
                 finding={finding}
@@ -660,9 +675,59 @@ export default function Report() {
                 onToggle={() => setExpandedId(expandedId === finding.id ? null : finding.id)}
               />
             ))}
+
+            {/* Locked blur preview + paywall trigger */}
+            {!unlocked && visibleFindings.length > FREE_FINDING_LIMIT && (
+              <div className="relative">
+                {/* Blurred ghost rows */}
+                <div className="space-y-2 select-none pointer-events-none">
+                  {visibleFindings.slice(FREE_FINDING_LIMIT, FREE_FINDING_LIMIT + 4).map((finding) => (
+                    <div key={finding.id} className="blur-sm opacity-50">
+                      <FindingCard
+                        finding={finding}
+                        expanded={false}
+                        onToggle={() => {}}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Gradient + CTA */}
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/60 to-background rounded-xl flex flex-col items-center justify-end pb-6 gap-4">
+                  <div className="text-center px-4">
+                    <div className="w-10 h-10 bg-primary/10 border border-primary/25 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <Lock className="w-5 h-5 text-primary" />
+                    </div>
+                    <p className="font-bold text-base">
+                      {visibleFindings.length - FREE_FINDING_LIMIT} more {visibleFindings.length - FREE_FINDING_LIMIT === 1 ? "finding" : "findings"} hidden
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Watch a short ad or subscribe to unlock the full report.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setShowPaywall(true)}
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-2.5 rounded-xl font-bold text-sm transition-colors"
+                    >
+                      Unlock Full Report
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {/* ── Paywall Modal ── */}
+      {showPaywall && (
+        <PaywallModal
+          issueCount={visibleFindings.length}
+          onUnlock={() => { setUnlocked(true); setShowPaywall(false); }}
+          onClose={() => setShowPaywall(false)}
+        />
+      )}
     </div>
   );
 }
