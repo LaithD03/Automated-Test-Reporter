@@ -160,6 +160,8 @@ router.get("/sessions/:id/report", async (req, res) => {
   res.json({
     sessionId: session.id,
     url: session.url,
+    status: session.status,
+    createdAt: session.createdAt.toISOString(),
     generatedAt: (session.completedAt ?? new Date()).toISOString(),
     summary: {
       totalTests: session.totalTests ?? findings.length,

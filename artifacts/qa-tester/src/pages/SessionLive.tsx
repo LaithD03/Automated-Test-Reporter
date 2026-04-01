@@ -257,12 +257,15 @@ export default function SessionLive() {
           <div className="bg-[#050505] border border-border rounded-2xl overflow-hidden flex flex-col" style={{ height: 420 }}>
             <div className="bg-muted/30 border-b border-border px-4 py-2.5 flex items-center gap-2 shrink-0">
               <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
-              <span className="font-mono text-xs font-medium text-muted-foreground">Execution Log</span>
+              <div className="flex flex-col min-w-0">
+                <span className="font-mono text-xs font-medium text-muted-foreground">Bug Detection Log</span>
+                <span className="text-[9px] text-muted-foreground/40">Red = bugs found on target site · Green = checks passed</span>
+              </div>
               {status.status === "running" && (
-                <span className="ml-auto text-[10px] text-primary/60 font-mono animate-pulse">● LIVE</span>
+                <span className="ml-auto text-[10px] text-primary/60 font-mono animate-pulse shrink-0">● LIVE</span>
               )}
               {isFinished && (
-                <span className="ml-auto text-[10px] font-mono text-muted-foreground/50">
+                <span className="ml-auto text-[10px] font-mono text-muted-foreground/50 shrink-0">
                   {status.findings?.length || 0} entries
                 </span>
               )}
@@ -270,7 +273,7 @@ export default function SessionLive() {
 
             <div ref={consoleRef} className="p-3 flex-1 overflow-y-auto font-mono text-[11px] space-y-1.5 scroll-smooth">
               {!status.findings?.length && !isFinished && (
-                <div className="text-muted-foreground/30 italic pt-2 pl-1">Waiting for findings...</div>
+                <div className="text-muted-foreground/30 italic pt-2 pl-1">Scanning… findings will appear here</div>
               )}
 
               {status.findings?.map((finding) => (

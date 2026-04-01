@@ -341,6 +341,25 @@ function exportCsv(findings: BugFinding[], url: string) {
   a.click();
 }
 
+// ─── URL helpers ─────────────────────────────────────────────────────────────
+const TRACKING_PARAMS = ["fbclid", "gclid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "_ga", "ref", "aem_", "igsh"];
+
+function cleanUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    for (const key of [...u.searchParams.keys()]) {
+      if (TRACKING_PARAMS.some(t => key.toLowerCase().startsWith(t))) {
+        u.searchParams.delete(key);
+      }
+    }
+    const clean = u.toString().replace(/\?$/, "");
+    // Truncate extremely long URLs
+    return clean.length > 80 ? clean.slice(0, 77) + "…" : clean;
+  } catch {
+    return raw.length > 80 ? raw.slice(0, 77) + "…" : raw;
+  }
+}
+
 // ─── Main Report page ─────────────────────────────────────────────────────────
 export default function Report() {
   const { id } = useParams();
@@ -444,20 +463,28 @@ export default function Report() {
             <h1 className="text-2xl font-bold">QA Automation Report</h1>
             <span className={`text-xs px-2.5 py-1 rounded-full font-bold border ${
               report.status === "completed"
-                ? "bg-green-500/10 text-green-400 border-green-500/20"
-                : "bg-red-500/10 text-red-400 border-red-500/20"
+                ? totalIssues === 0
+                  ? "bg-green-500/10 text-green-400 border-green-500/20"
+                  : "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
+                : report.status === "failed"
+                ? "bg-red-500/10 text-red-400 border-red-500/20"
+                : "bg-muted/30 text-muted-foreground border-border/50"
             }`}>
-              {report.status === "completed" ? "FINAL" : "FAILED"}
+              {report.status === "completed"
+                ? totalIssues === 0 ? "PASSED" : "ISSUES FOUND"
+                : report.status === "failed"
+                ? "RUN ERROR"
+                : (report.status ?? "UNKNOWN").toUpperCase()}
             </span>
           </div>
           <div className="flex items-center gap-3 text-sm text-muted-foreground pl-9 flex-wrap">
-            <a href={report.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-mono hover:text-primary transition-colors">
-              <ExternalLink className="w-3 h-3" />
-              {report.url}
+            <a href={report.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-mono hover:text-primary transition-colors min-w-0">
+              <ExternalLink className="w-3 h-3 shrink-0" />
+              <span className="truncate max-w-[420px]">{cleanUrl(report.url)}</span>
             </a>
-            {report.createdAt && (
+            {(report as any).createdAt && (
               <span>
-                {new Date(report.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                {new Date((report as any).createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
             {crawledSites && crawledSites.length > 1 && (

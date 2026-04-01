@@ -38,6 +38,17 @@ function removeFromHistory(url: string) {
   localStorage.setItem(LS_HISTORY_KEY, JSON.stringify(prev.filter(u => u !== url)));
 }
 
+const TRACKING_PARAMS = ["fbclid", "gclid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "_ga", "igsh", "aem_"];
+function cleanUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    for (const key of [...u.searchParams.keys()]) {
+      if (TRACKING_PARAMS.some(t => key.toLowerCase().startsWith(t))) u.searchParams.delete(key);
+    }
+    return u.toString().replace(/\?$/, "");
+  } catch { return raw; }
+}
+
 function guessMode(url: string): TestMode {
   if (!url) return "auto";
   const u = url.toLowerCase();
@@ -318,7 +329,7 @@ export default function Dashboard() {
                         {hostname}
                       </h3>
                       <p className="text-xs text-muted-foreground font-mono truncate mt-0.5" title={session.url}>
-                        {session.url}
+                        {cleanUrl(session.url)}
                       </p>
                     </div>
 

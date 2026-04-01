@@ -13,6 +13,17 @@ import { useQueryClient } from "@tanstack/react-query";
 type SessionStatus = "pending" | "running" | "completed" | "failed";
 type FilterStatus = "all" | SessionStatus;
 
+const TRACKING_PARAMS = ["fbclid", "gclid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "_ga", "igsh", "aem_"];
+function cleanUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    for (const key of [...u.searchParams.keys()]) {
+      if (TRACKING_PARAMS.some(t => key.toLowerCase().startsWith(t))) u.searchParams.delete(key);
+    }
+    return u.toString().replace(/\?$/, "");
+  } catch { return raw; }
+}
+
 function guessMode(url: string): "api" | "website" {
   const u = url.toLowerCase();
   if (/\/(api|v\d+|graphql|rest|endpoint)(\/|$|\?)/i.test(u) || u.endsWith(".json")) return "api";
@@ -228,7 +239,7 @@ export default function HistoryPage() {
                         {isApi ? "API" : "WEB"}
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground font-mono truncate mt-0.5">{session.url}</p>
+                    <p className="text-xs text-muted-foreground font-mono truncate mt-0.5">{cleanUrl(session.url)}</p>
                   </div>
 
                   {/* Stats */}
