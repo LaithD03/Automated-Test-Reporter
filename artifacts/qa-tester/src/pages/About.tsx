@@ -49,7 +49,7 @@ export default function About() {
 
         <div className="flex items-center justify-center gap-3">
           <a
-            href="https://github.com"
+            href="https://github.com/LaithD03"
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-border/50 hover:border-primary/40 text-sm font-medium transition-all hover:bg-primary/5"
@@ -57,7 +57,7 @@ export default function About() {
             <Github className="w-4 h-4" /> GitHub
           </a>
           <a
-            href="https://linkedin.com"
+            href="https://www.linkedin.com/in/laith-dawd-b28826197/"
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-border/50 hover:border-blue-500/40 text-sm font-medium transition-all hover:bg-blue-500/5"
@@ -65,7 +65,7 @@ export default function About() {
             <Linkedin className="w-4 h-4 text-blue-400" /> LinkedIn
           </a>
           <a
-            href="mailto:laith@example.com"
+            href="mailto:l.laith03ah@gmail.com"
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-border/50 hover:border-primary/40 text-sm font-medium transition-all hover:bg-primary/5"
           >
             <Mail className="w-4 h-4" /> Email
