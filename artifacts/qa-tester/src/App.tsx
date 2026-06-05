@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import SessionLive from "./pages/SessionLive";
 import Report from "./pages/Report";
 import History from "./pages/History";
+import About from "./pages/About";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient({
@@ -22,6 +23,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/history" component={History} />
+        <Route path="/about" component={About} />
         <Route path="/sessions/:id" component={SessionLive} />
         <Route path="/sessions/:id/report" component={Report} />
         <Route component={NotFound} />

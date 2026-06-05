@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Activity, Bug, History } from "lucide-react";
+import { Activity, Bug, History, User } from "lucide-react";
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
@@ -37,6 +37,13 @@ export function Layout({ children }: { children: ReactNode }) {
             >
               <History className="w-4 h-4" />
               History
+            </Link>
+            <Link
+              href="/about"
+              className={`hover:text-foreground transition-colors flex items-center gap-2 ${location === "/about" ? "text-primary" : ""}`}
+            >
+              <User className="w-4 h-4" />
+              About
             </Link>
           </nav>
         </div>
